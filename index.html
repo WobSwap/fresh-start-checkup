@@ -448,6 +448,53 @@ body.result-view .foot-note { margin-top: 8px; }
 body.result-view .nav { padding-top: 8px; }
 body.result-view #res-adj { display: none !important; }
 body.result-view .cta-wrap { margin: 8px 0 0; }
+
+/* Share + challenge */
+.share-card, .consent-card, .challenge-panel {
+  background: var(--sky-50);
+  border: 1px solid rgba(186,230,253,0.95);
+  border-radius: 20px;
+  padding: 14px 14px 12px;
+  margin: 10px 0 8px;
+}
+.share-card h3, .consent-card h3, .challenge-panel h3 {
+  margin: 0 0 8px; font-size: 16px; font-weight: 800;
+}
+.share-actions, .share-opts { display: flex; flex-direction: column; gap: 8px; }
+.share-opts label { font-size: 13px; color: var(--text); display: flex; gap: 8px; align-items: center; }
+.share-btn, .tab-btn {
+  border: 1.5px solid var(--sky);
+  background: #fff;
+  color: var(--sky-dark);
+  font-weight: 700;
+  font-size: 14px;
+  padding: 10px 12px;
+  border-radius: 14px;
+  cursor: pointer;
+  font-family: inherit;
+}
+.share-btn.primary { background: var(--sky); color: #fff; border-color: var(--sky); }
+.tabs { display: flex; gap: 6px; margin: 0 0 10px; }
+.tab-btn { flex: 1; }
+.tab-btn[aria-selected="true"] { background: var(--sky); color: #fff; }
+#story-preview { width: 100%; border-radius: 16px; border: 1px solid var(--line); margin: 8px 0; display: none; }
+#story-preview.show { display: block; }
+#story-canvas { position: absolute; left: -9999px; top: 0; }
+.chart-wrap { background: #fff; border-radius: 16px; padding: 8px; margin: 8px 0; }
+.chart-wrap svg { width: 100%; height: auto; display: block; }
+.challenge-stat { font-size: 14px; margin: 0 0 6px; color: var(--text); }
+.consent-card label { display: flex; gap: 8px; align-items: flex-start; font-size: 13px; line-height: 1.4; }
+body.card-export { background: #fff; }
+body.card-export .wrap, body.card-export .shell, body.card-export header, body.card-export .nav { display: none !important; }
+body.card-export #card-stage { display: block; position: fixed; inset: 0; }
+body.share-view .hero, body.share-view .tiles, body.share-view .water-card,
+body.share-view .why, body.share-view .cta-wrap, body.share-view #res-date-wrap, body.share-view #res-adj { display: none !important; }
+body.share-view .share-card { margin-top: 0; }
+body.consent-view .hero, body.consent-view .tiles, body.consent-view .water-card,
+body.consent-view .why, body.consent-view .cta-wrap, body.consent-view .share-card,
+body.consent-view #res-date-wrap { display: none !important; }
+.intent-grid { display: flex; flex-direction: column; gap: 8px; }
+
 </style>
 </head>
 <body>
@@ -558,6 +605,21 @@ body.result-view .cta-wrap { margin: 8px 0 0; }
         </div>
       </section>
 
+
+      <section class="step" id="step-intention" data-step="intention">
+        <h2 data-i18n="ask_intention">What would you like this estimate to plan for?</h2>
+        <p class="hint" data-i18n="ask_intention_hint">You can plan to lose, stay about the same, or gain. Safety checks stay the same.</p>
+        <div class="intent-grid">
+          <button type="button" class="choice" data-intention="lose" data-i18n="btn_lose">Lose weight</button>
+          <button type="button" class="choice" data-intention="maintain" data-i18n="btn_maintain">Maintain</button>
+          <button type="button" class="choice" data-intention="gain" data-i18n="btn_gain">Gain weight</button>
+        </div>
+        <div class="nav">
+          <button type="button" class="btn btn-back" data-back data-i18n="btn_back">Back</button>
+          <button type="button" class="btn btn-next" data-next disabled data-i18n="btn_continue">Continue</button>
+        </div>
+      </section>
+
       <section class="step" id="step-goal" data-step="goal">
         <h2>Goal weight</h2>
         <p class="hint">This is the weight you’d like to plan toward. Results vary from person to person.</p>
@@ -614,6 +676,10 @@ body.result-view .cta-wrap { margin: 8px 0 0; }
       </section>
 
       <section class="step" id="step-result" data-step="result">
+        <div class="tabs hidden" id="result-tabs">
+          <button type="button" class="tab-btn" id="tab-estimate" aria-selected="true" data-i18n="tab_estimate">Your estimate</button>
+          <button type="button" class="tab-btn" id="tab-challenge" aria-selected="false" data-i18n="tab_challenge">My challenge</button>
+        </div>
         <div id="result-ok">
           <div class="hero fade-up" id="hero">
             <div class="blob a"></div><div class="blob b"></div>
@@ -658,7 +724,48 @@ body.result-view .cta-wrap { margin: 8px 0 0; }
           <p class="foot-note hidden" id="plan-soon">The full personalized plan will be available here when it is ready.</p>
           <button type="button" class="btn btn-support" id="btn-support">Support</button>
         </div>
-        <p class="foot-note">For general information, not medical advice. This does not replace a doctor or registered dietitian. Results vary from person to person.</p>
+        <div class="share-card hidden" id="share-card">
+          <h3 data-i18n="share_title">Share my result</h3>
+          <p class="hint" data-i18n="share_hint">Share a personal link. The story card shows only the numbers you choose. Water and protein are on by default; calories and weight stay off.</p>
+          <div class="share-opts">
+            <label><input type="checkbox" id="opt-water" checked> <span data-i18n="opt_water">Water</span></label>
+            <label><input type="checkbox" id="opt-protein" checked> <span data-i18n="opt_protein">Protein</span></label>
+            <label><input type="checkbox" id="opt-calories"> <span data-i18n="opt_calories">Calories</span></label>
+            <label><input type="checkbox" id="opt-weight"> <span data-i18n="opt_weight">Weight</span></label>
+          </div>
+          <div class="share-actions" style="margin-top:10px">
+            <button type="button" class="share-btn primary" id="btn-share-tg" data-i18n="btn_share_tg">Share on Telegram</button>
+            <button type="button" class="share-btn" id="btn-share-x" data-i18n="btn_share_x">Share on X</button>
+            <button type="button" class="share-btn" id="btn-share-story" data-i18n="btn_share_story">Save image for Instagram Story</button>
+          </div>
+          <img id="story-preview" alt="">
+          <p class="hint" id="share-link-line" style="margin:8px 0 0;word-break:break-all"></p>
+        </div>
+        <div class="consent-card hidden" id="consent-card">
+          <h3 data-i18n="save_progress_title">Save my progress</h3>
+          <label>
+            <input type="checkbox" id="opt-save-progress">
+            <span data-i18n="save_progress_label">Save my data for progress tracking. We keep a small profile (sex, age, height, start weight, goal, activity, pace, and the weights and water you log) so you can use My challenge. Nothing is uploaded to the public page. You can delete it later.</span>
+          </label>
+          <button type="button" class="share-btn primary" id="btn-save-progress" disabled data-i18n="btn_save_progress" style="margin-top:10px;width:100%">Save my data for progress tracking</button>
+        </div>
+        <div class="challenge-panel hidden" id="challenge-panel">
+          <p class="challenge-stat" id="challenge-headline"></p>
+          <p class="challenge-stat" id="challenge-sub"></p>
+          <div class="chart-wrap"><svg id="chart-weight" viewBox="0 0 360 200" role="img"></svg></div>
+          <div class="chart-wrap"><svg id="chart-water" viewBox="0 0 360 200" role="img"></svg></div>
+          <div id="plateau-box" class="hidden" style="margin-top:10px"></div>
+          <div class="share-opts">
+            <label class="field" data-i18n="log_weight">Log today's weight</label>
+            <input type="number" id="log-weight-input" inputmode="decimal" style="font:inherit;padding:8px;border-radius:10px;border:1px solid var(--line);width:100%">
+            <button type="button" class="share-btn" id="btn-log-weight" data-i18n="btn_log_weight">Save weight</button>
+            <label class="field" data-i18n="log_water">Log today's water (ml or L)</label>
+            <input type="number" id="log-water-input" inputmode="decimal" style="font:inherit;padding:8px;border-radius:10px;border:1px solid var(--line);width:100%">
+            <button type="button" class="share-btn" id="btn-log-water" data-i18n="btn_log_water">Save water</button>
+          </div>
+        </div>
+        <canvas id="story-canvas" width="1080" height="1920"></canvas>
+        <p class="foot-note" data-i18n="disclaimer">For general information, not medical advice. This does not replace a doctor or registered dietitian. Results vary from person to person.</p>
         <div class="why fade-up d4" id="why-wrap">
             <div class="why-card">
               <h3>Why this works · Calories</h3>
@@ -682,6 +789,7 @@ body.result-view .cta-wrap { margin: 8px 0 0; }
       <pre id="selftest"></pre>
     </div>
   </div>
+  <div id="card-stage" style="display:none"></div>
   <script>
 /* CALC_START */
 var PlannerCalc = (function () {
@@ -698,6 +806,8 @@ var PlannerCalc = (function () {
   var LB_PER_KG = 2.20462;
   var CM_PER_IN = 2.54;
   var GLASS_ML = 250;
+  var GAIN_SURPLUS_KCAL = 250;
+  var GAIN_PROTEIN_G_PER_KG = 1.6;
   var MSG_BLOCK = "Please talk to your doctor before changing your diet - you can still use the planner for meal ideas.";
   var MSG_ADJ = "We adjusted your pace to keep it comfortable.";
 
@@ -742,8 +852,10 @@ var PlannerCalc = (function () {
     var weightKg = Number(opts.weightKg);
     var goalKg = Number(opts.goalKg);
     var act = activityByFactor(opts.activityFactor);
-    var paceKg = Number(opts.paceKg);
+    var paceKg = Number(opts.paceKg) || 0;
     var pregnant = !!opts.pregnant;
+    var goalType = String(opts.goalType || "lose").toLowerCase();
+    if (goalType !== "lose" && goalType !== "maintain" && goalType !== "gain") goalType = "lose";
 
     var bmi = weightKg / Math.pow(heightCm / 100, 2);
     var bmr = 10 * weightKg + 6.25 * heightCm - 5 * age + (sex === "male" ? 5 : -161);
@@ -755,8 +867,12 @@ var PlannerCalc = (function () {
     if (pregnant) reasons.push("pregnant");
     var blocked = reasons.length > 0;
 
-    var proteinBase = bmi >= BMI_USE_GOAL_WEIGHT ? goalKg : weightKg;
-    var proteinG = act.protein * proteinBase;
+    var pRate = act.protein;
+    var proteinBase;
+    if (goalType === "gain") { pRate = GAIN_PROTEIN_G_PER_KG; proteinBase = weightKg; }
+    else if (goalType === "maintain") { proteinBase = weightKg; }
+    else { proteinBase = bmi >= BMI_USE_GOAL_WEIGHT ? goalKg : weightKg; }
+    var proteinG = pRate * proteinBase;
     var proteinPerMeal = excelRound(proteinG / PROTEIN_MEAL_DIVISOR, 0);
     var waterMl = WATER_ML_PER_KG * weightKg;
 
@@ -766,6 +882,19 @@ var PlannerCalc = (function () {
 
     if (blocked) {
       message = MSG_BLOCK;
+    } else if (goalType === "maintain") {
+      requestedDeficit = 0;
+      deficitCap = DEFICIT_FRACTION_CAP * tdee;
+      allowedDeficit = 0;
+      targetKcal = tdee;
+      effectivePace = 0;
+    } else if (goalType === "gain") {
+      requestedDeficit = -GAIN_SURPLUS_KCAL;
+      deficitCap = DEFICIT_FRACTION_CAP * tdee;
+      allowedDeficit = -GAIN_SURPLUS_KCAL;
+      targetKcal = tdee + GAIN_SURPLUS_KCAL;
+      effectivePace = GAIN_SURPLUS_KCAL * 7 / KCAL_PER_KG;
+      if (goalKg > weightKg && effectivePace > 0) weeks = (goalKg - weightKg) / effectivePace;
     } else {
       requestedDeficit = paceKg * KCAL_PER_KG / 7;
       deficitCap = DEFICIT_FRACTION_CAP * tdee;
@@ -789,8 +918,9 @@ var PlannerCalc = (function () {
       goalKg: goalKg,
       activityId: act.id,
       activityFactor: act.factor,
-      proteinGPerKg: act.protein,
       requestedPace: paceKg,
+      goalType: goalType,
+      proteinGPerKg: pRate,
       pregnant: pregnant,
       bmi: bmi,
       bmr: bmr,
@@ -850,7 +980,8 @@ var PlannerCalc = (function () {
     GLASS_ML: GLASS_ML,
     MSG_BLOCK: MSG_BLOCK,
     MSG_ADJ: MSG_ADJ,
-    PACE_OPTIONS: [0.25, 0.5, 0.75, 1.0]
+    PACE_OPTIONS: [0.25, 0.5, 0.75, 1.0],
+    GAIN_SURPLUS_KCAL: GAIN_SURPLUS_KCAL
   };
 })();
 /* CALC_END */
@@ -865,8 +996,9 @@ var PlannerCalc = (function () {
       }
     } catch (e) {}
 
-    var PAYHIP_URL = "https://payhip.com/b/PLACEHOLDER"; // Not a live checkout. The purchase button stays hidden until this is a real product URL.
+    var PAYHIP_URL = "https://payhip.com/b/PLACEHOLDER"; // Hidden until this is a real product URL.
     var SUPPORT_BOT = "FreshStartCheckupBot";
+    var BOT_LINK = "https://t.me/FreshStartCheckupBot";
 
     var MIN_KG = 30, MAX_KG = 300;
     var MIN_LB = 66, MAX_LB = 660;
@@ -881,24 +1013,438 @@ var PlannerCalc = (function () {
       heightCm: 168,
       weightKg: 70,
       goalKg: 65,
+      intention: null,
       activityFactor: null,
       paceKg: null,
       pregnant: null
     };
 
-    var STEPS_F = ["units","sex","age","height","weight","goal","activity","pace","preg","result"];
-    var STEPS_M = ["units","sex","age","height","weight","goal","activity","pace","result"];
     var step = "units";
     var shotMode = false;
+    var shareOpts = { water: true, protein: true, calories: false, weight: false };
+    var challenge = null; // {s,n,sw,g,gt,pd,wn,w,h}
+    var CS_KEY = "freshstart_challenge";
 
     var params = new URLSearchParams(location.search);
     shotMode = params.has("shot") || params.get("animate") === "0";
 
+
+    /* i18n: all Mini App user-facing strings live here. Only EN is filled.
+       Add a language by copying STRINGS.en, translating values, and adding the key
+       (e.g. es, ru, de). Lang is picked from ?lang= or Telegram language_code, then EN. */
+    var STRINGS = {
+      en: {
+        _locale: "en-US",
+        ask_intention: "What would you like this estimate to plan for?",
+        ask_intention_hint: "You can plan to lose, stay about the same, or gain. Safety checks stay the same.",
+        btn_lose: "Lose weight", btn_maintain: "Maintain", btn_gain: "Gain weight",
+        btn_back: "Back", btn_continue: "Continue",
+        tab_estimate: "Your estimate", tab_challenge: "My challenge",
+        share_title: "Share my result",
+        share_hint: "Share a personal link. The story card shows only the numbers you choose. Water and protein are on by default; calories and weight stay off.",
+        opt_water: "Water", opt_protein: "Protein", opt_calories: "Calories", opt_weight: "Weight",
+        btn_share_tg: "Share on Telegram", btn_share_x: "Share on X",
+        btn_share_story: "Save image for Instagram Story",
+        save_progress_title: "Save my progress",
+        save_progress_label: "Save my data for progress tracking. We keep a small profile (sex, age, height, start weight, goal, activity, pace, and the weights and water you log) so you can use My challenge. Nothing is uploaded to the public page. You can delete it later.",
+        btn_save_progress: "Save my data for progress tracking",
+        log_weight: "Log today's weight", log_water: "Log today's water (ml or L)",
+        btn_log_weight: "Save weight", btn_log_water: "Save water",
+        disclaimer: "For general information, not medical advice. This does not replace a doctor or registered dietitian. Results vary from person to person.",
+        hero_target: "Your calorie target", hero_maintain: "Your daily calories",
+        pace_maintain: "Maintain", pace_gain: "+250 kcal surplus",
+        weeks_maintain: "No time frame — this plan stays around your current weight",
+        weeks_no_below: "No time frame (goal isn’t below your current weight)",
+        weeks_no_above: "No time frame (goal isn’t above your current weight)",
+        weeks_about: "About {n} weeks",
+        note_start: "A starting point, not a promise.",
+        note_maintain: "This estimate is for staying around your current weight. It is a starting point only.",
+        note_gain: "This estimate includes a modest surplus of about 250 kcal a day. It is a starting point only.",
+        why_cal_lose: "The estimate starts from a standard resting-energy formula, then subtracts a modest amount so you eat a little less than you use. That gap is a starting point only. Results vary from person to person.",
+        why_cal_maintain: "The estimate starts from a standard resting-energy formula, then matches what you use in a usual day. It is a starting point only. Results vary from person to person.",
+        why_cal_gain: "The estimate starts from a standard resting-energy formula, then adds a modest amount (about 250 kcal). It is a starting point only. Results vary from person to person.",
+        card_headline: "I just found my daily numbers \uD83D\uDCA7",
+        card_footer: "Find yours free: t.me/FreshStartCheckupBot",
+        card_brand: "Fresh Start Protein Planner",
+        card_water: "Water", card_protein: "Protein", card_kcal: "Calories", card_kg: "Weight",
+        challenge_day: "Day {day} of {n}",
+        challenge_lost: "You've moved {changed} kg so far, {togo} kg to go.",
+        challenge_gain: "You've added {changed} kg so far, {togo} kg to go.",
+        challenge_maintain: "You're tracking around your start weight ({latest} kg).",
+        challenge_flat: "No change logged yet. Keep going.",
+        water_norm: "Water norm: {n} L a day (30 ml per kg, a rule of thumb).",
+        chart_weight: "Weight vs plan", chart_water: "Water vs your norm",
+        share_v0: "I just found my daily numbers \uD83D\uDCA7 A free, calm checkup for protein, water and calories. Find yours: {link}",
+        share_v1: "A simple starting point for my day — protein and water, no fuss. Curious about yours? It's free: {link}",
+        share_v2: "I took a few minutes to map out everyday protein and water targets. You can find yours free here: {link}",
+        share_v3: "Clear numbers, no pressure. Try the free Fresh Start checkup and see what you get: {link}",
+        plat_intro: "Your logged weight hasn't moved in the last 7 days. That's common. A few short questions can help us suggest 1–2 simple next steps.",
+        plat_thanks: "Thanks. Here are 1–2 simple notes:",
+        tip_water: "Drink your full norm every day — {norm} L. Skipping it slows progress.",
+        tip_kcal_lose: "Try to stay close to your calorie target on most days this week; small, steady days add up.",
+        tip_kcal_gain: "Try to meet your daily calorie target, including the modest surplus, on most days this week.",
+        tip_protein: "Add a protein source to each meal so the daily target is easier to reach.",
+        tip_training: "A regular training habit helps your surplus go toward strength and practice, not only the scale.",
+        tip_default: "Weight often moves in steps, not a straight line. Keep logging, and keep drinking your full norm every day — {norm} L."
+      }
+    };
+    function normalizeLang(code) {
+      if (!code) return "en";
+      var p = String(code).replace("_","-").toLowerCase().split("-")[0];
+      return STRINGS[p] ? p : "en";
+    }
+    function detectLang() {
+      var q = params.get("lang");
+      if (q) return normalizeLang(q);
+      try {
+        var u = window.Telegram && window.Telegram.WebApp && window.Telegram.WebApp.initDataUnsafe && window.Telegram.WebApp.initDataUnsafe.user;
+        if (u && u.language_code) return normalizeLang(u.language_code);
+      } catch (e) {}
+      return "en";
+    }
+    var i18nLang = detectLang();
+    function t(key) {
+      var pack = STRINGS[i18nLang] || STRINGS.en;
+      if (pack[key] != null) return pack[key];
+      if (STRINGS.en[key] != null) return STRINGS.en[key];
+      return key;
+    }
+    function localeTag() { return (STRINGS[i18nLang] && STRINGS[i18nLang]._locale) || "en-US"; }
+    function applyI18n() {
+      document.querySelectorAll("[data-i18n]").forEach(function (el) {
+        el.textContent = t(el.getAttribute("data-i18n"));
+      });
+    }
+
+    function readRefCode() {
+      var r = params.get("ref") || "";
+      var st = params.get("start") || "";
+      if (!r && st.indexOf("ref_") === 0) r = st.slice(4);
+      try {
+        var tg = window.Telegram && window.Telegram.WebApp;
+        var sp = tg && tg.initDataUnsafe && tg.initDataUnsafe.start_param;
+        if (!r && sp && String(sp).indexOf("ref_") === 0) r = String(sp).slice(4);
+      } catch (e) {}
+      return /^[a-z0-9]{4,16}$/i.test(r) ? r.toLowerCase() : "";
+    }
+    function referralLink() {
+      var code = readRefCode();
+      return code ? BOT_LINK + "?start=ref_" + code : BOT_LINK;
+    }
+    function shareText() {
+      var keys = ["share_v0","share_v1","share_v2","share_v3"];
+      var i = Math.floor(Math.random() * keys.length);
+      if (shotMode) i = 0;
+      return t(keys[i]).replace("{link}", referralLink());
+    }
+    function updateShareUi() {
+      var line = $("share-link-line");
+      if (line) line.textContent = referralLink();
+      drawStoryCard();
+    }
+    function drawStoryCard() {
+      var c = $("story-canvas");
+      if (!c) return;
+      var ctx = c.getContext("2d");
+      var w = 1080, h = 1920;
+      var g = ctx.createLinearGradient(0, 0, 0, h);
+      g.addColorStop(0, "#f0f9ff"); g.addColorStop(0.5, "#ffffff"); g.addColorStop(1, "#e0f2fe");
+      ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
+      ctx.fillStyle = "#0284C7";
+      ctx.font = "700 28px -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText(t("card_brand"), w/2, 140);
+      ctx.fillStyle = "#0f172a";
+      ctx.font = "800 64px -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif";
+      wrapText(ctx, t("card_headline"), w/2, 320, 900, 76);
+      var r = window.__lastResult;
+      var y = 620;
+      function card(label, value) {
+        roundRect(ctx, 120, y, 840, 160, 28);
+        ctx.fillStyle = "#ffffff"; ctx.fill();
+        ctx.strokeStyle = "#7dd3fc"; ctx.lineWidth = 3; ctx.stroke();
+        ctx.fillStyle = "#0284C7"; ctx.font = "700 26px sans-serif"; ctx.textAlign = "left";
+        ctx.fillText(label, 160, y + 55);
+        ctx.fillStyle = "#0f172a"; ctx.font = "800 56px sans-serif";
+        ctx.fillText(value, 160, y + 125);
+        y += 190;
+      }
+      if (r && !r.blocked) {
+        if (shareOpts.water) card(t("card_water"), fmt1(r.waterLDisp) + " L");
+        if (shareOpts.protein) card(t("card_protein"), fmtInt(r.proteinGDisp) + " g");
+        if (shareOpts.calories && r.targetKcalDisp) card(t("card_kcal"), fmtInt(r.targetKcalDisp) + " kcal");
+        if (shareOpts.weight) {
+          var kg = state.massUnit === "lb" ? (PlannerCalc.kgToLb(state.weightKg, 0) + " lb") : (fmt1(state.weightKg) + " kg");
+          card(t("card_kg"), kg);
+        }
+      }
+      ctx.fillStyle = "#0EA5E9";
+      ctx.font = "700 36px sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText(t("card_footer"), w/2, 1780);
+      ctx.fillStyle = "#64748b";
+      ctx.font = "400 22px sans-serif";
+      ctx.fillText(t("disclaimer"), w/2, 1840);
+      var prev = $("story-preview");
+      if (prev) { prev.src = c.toDataURL("image/png"); prev.classList.add("show"); }
+      if (params.get("shot") === "card") {
+        var stage = $("card-stage");
+        if (stage) {
+          stage.innerHTML = "";
+          var img = document.createElement("img");
+          img.src = c.toDataURL("image/png");
+          img.width = 1080; img.height = 1920;
+          img.style.width = "1080px"; img.style.height = "1920px"; img.style.display = "block";
+          stage.appendChild(img);
+        }
+      }
+    }
+    function wrapText(ctx, text, x, y, max, lh) {
+      var words = text.split(" "), line = "", lines = [];
+      for (var i = 0; i < words.length; i++) {
+        var test = line ? line + " " + words[i] : words[i];
+        if (ctx.measureText(test).width > max && line) { lines.push(line); line = words[i]; }
+        else line = test;
+      }
+      if (line) lines.push(line);
+      lines.forEach(function (ln, idx) { ctx.fillText(ln, x, y + idx * lh); });
+    }
+    function roundRect(ctx, x, y, w, h, r) {
+      ctx.beginPath();
+      ctx.moveTo(x+r,y); ctx.arcTo(x+w,y,x+w,y+h,r); ctx.arcTo(x+w,y+h,x,y+h,r);
+      ctx.arcTo(x,y+h,x,y,r); ctx.arcTo(x,y,x+w,y,r); ctx.closePath();
+    }
+    function shareTelegram() {
+      var link = referralLink(), text = shareText();
+      var url = "https://t.me/share/url?url=" + encodeURIComponent(link) + "&text=" + encodeURIComponent(text);
+      var tg = window.Telegram && window.Telegram.WebApp;
+      try { if (tg && tg.switchInlineQuery) { tg.switchInlineQuery(text + " " + link); return; } } catch (e) {}
+      openExternal(url, "tg");
+    }
+    function shareX() {
+      var link = referralLink(), text = shareText();
+      openExternal("https://twitter.com/intent/tweet?text=" + encodeURIComponent(text) + "&url=" + encodeURIComponent(link), "link");
+    }
+    function saveStory() {
+      drawStoryCard();
+      var c = $("story-canvas");
+      c.toBlob(function (blob) {
+        if (!blob) return;
+        var file = new File([blob], "fresh-start-numbers.png", { type: "image/png" });
+        if (navigator.canShare && navigator.canShare({ files: [file] })) {
+          navigator.share({ files: [file], title: t("card_headline"), text: shareText() }).catch(function () { downloadBlob(blob); });
+        } else downloadBlob(blob);
+      }, "image/png");
+    }
+    function downloadBlob(blob) {
+      var a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = "fresh-start-numbers.png";
+      a.click();
+    }
+
+    function todayISO() {
+      var d = new Date();
+      return d.getFullYear() + "-" + String(d.getMonth()+1).padStart(2,"0") + "-" + String(d.getDate()).padStart(2,"0");
+    }
+    function seedChallengeFromResult() {
+      var r = window.__lastResult;
+      if (!r || r.blocked) return null;
+      var nDays = r.weeks != null ? Math.max(1, Math.ceil(r.weeks * 7)) : 28;
+      var daily = (r.effectivePace || 0) / 7;
+      return {
+        s: todayISO(), n: nDays, sw: state.weightKg, g: state.goalKg,
+        gt: state.intention || "lose", pd: daily, wn: r.waterMl,
+        w: [[todayISO(), state.weightKg]], h: []
+      };
+    }
+    function persistChallenge() {
+      if (!challenge) return;
+      try {
+        var tg = window.Telegram && window.Telegram.WebApp && window.Telegram.WebApp.CloudStorage;
+        if (tg && tg.setItem) tg.setItem(CS_KEY, JSON.stringify(challenge), function () {});
+      } catch (e) {}
+      try { localStorage.setItem(CS_KEY, JSON.stringify(challenge)); } catch (e) {}
+    }
+    function loadChallenge(cb) {
+      function fromHash() {
+        var h = location.hash || "";
+        if (h.indexOf("#c=") === 0) {
+          try {
+            var raw = h.slice(3).replace(/-/g, "+").replace(/_/g, "/");
+            while (raw.length % 4) raw += "=";
+            return JSON.parse(atob(raw));
+          } catch (e) { return null; }
+        }
+        return null;
+      }
+      var hashed = fromHash();
+      if (hashed) { challenge = hashed; persistChallenge(); cb(); return; }
+      try {
+        var tg = window.Telegram && window.Telegram.WebApp && window.Telegram.WebApp.CloudStorage;
+        if (tg && tg.getItem) {
+          tg.getItem(CS_KEY, function (err, val) {
+            if (!err && val) { try { challenge = JSON.parse(val); } catch (e) {} }
+            if (!challenge) {
+              try { challenge = JSON.parse(localStorage.getItem(CS_KEY) || "null"); } catch (e2) {}
+            }
+            cb();
+          });
+          return;
+        }
+      } catch (e) {}
+      try { challenge = JSON.parse(localStorage.getItem(CS_KEY) || "null"); } catch (e) {}
+      cb();
+    }
+    function plannedOnDay(ch, day) {
+      var daily = ch.pd || 0;
+      if (ch.gt === "maintain" || daily <= 0) return ch.sw;
+      if (ch.gt === "gain") return Math.min(ch.g, ch.sw + daily * Math.max(0, day - 1));
+      return Math.max(ch.g, ch.sw - daily * Math.max(0, day - 1));
+    }
+    function daysBetween(a, b) {
+      return Math.round((new Date(b) - new Date(a)) / 86400000);
+    }
+    function renderChallenge() {
+      if (!challenge) return;
+      var start = challenge.s;
+      var today = todayISO();
+      var day = Math.min(challenge.n, daysBetween(start, today) + 1);
+      var weights = challenge.w || [];
+      var latest = weights.length ? weights[weights.length - 1][1] : challenge.sw;
+      var changed, togo, line;
+      if (challenge.gt === "gain") {
+        changed = Math.max(0, +(latest - challenge.sw).toFixed(1));
+        togo = Math.max(0, +(challenge.g - latest).toFixed(1));
+        line = changed ? t("challenge_gain").replace("{changed}", changed).replace("{togo}", togo) : t("challenge_flat");
+      } else if (challenge.gt === "maintain") {
+        line = t("challenge_maintain").replace("{latest}", fmt1(latest));
+      } else {
+        changed = Math.max(0, +(challenge.sw - latest).toFixed(1));
+        togo = Math.max(0, +(latest - challenge.g).toFixed(1));
+        line = changed ? t("challenge_lost").replace("{changed}", changed).replace("{togo}", togo) : t("challenge_flat");
+      }
+      $("challenge-headline").textContent = t("challenge_day").replace("{day}", day).replace("{n}", challenge.n);
+      $("challenge-sub").textContent = line + "  " + t("water_norm").replace("{n}", fmt1(challenge.wn / 1000));
+      drawWeightChart(challenge, day);
+      drawWaterChart(challenge);
+      maybePlateau(challenge);
+    }
+    function drawWeightChart(ch, dayNow) {
+      var svg = $("chart-weight");
+      if (!svg) return;
+      var W = 360, H = 200, p = 32;
+      var days = Math.max(ch.n, dayNow, 7);
+      var planned = [], i;
+      for (i = 1; i <= days; i++) planned.push(plannedOnDay(ch, i));
+      var actual = (ch.w || []).map(function (row) {
+        return [daysBetween(ch.s, row[0]) + 1, row[1]];
+      });
+      var vals = planned.concat(actual.map(function (a) { return a[1]; }), [ch.g, ch.sw]);
+      var min = Math.min.apply(null, vals) - 1, max = Math.max.apply(null, vals) + 1;
+      function x(d) { return p + (d - 1) / Math.max(1, days - 1) * (W - 2 * p); }
+      function y(v) { return H - p - (v - min) / (max - min) * (H - 2 * p); }
+      function poly(pts, color, dash) {
+        var d = pts.map(function (pt, idx) { return (idx ? "L" : "M") + x(pt[0]) + " " + y(pt[1]); }).join(" ");
+        return '<path d="' + d + '" fill="none" stroke="' + color + '" stroke-width="2.5"' + (dash ? ' stroke-dasharray="5 4"' : "") + "/>";
+      }
+      var planPts = planned.map(function (v, idx) { return [idx + 1, v]; });
+      var goalY = y(ch.g);
+      var html = '<rect width="360" height="200" fill="#fff"/>';
+      html += '<text x="32" y="16" fill="#0284C7" font-size="11" font-weight="700">' + t("chart_weight") + "</text>";
+      html += '<line x1="' + p + '" y1="' + goalY + '" x2="' + (W-p) + '" y2="' + goalY + '" stroke="#94a3b8" stroke-dasharray="3 3"/>';
+      html += poly(planPts, "#38BDF8", true);
+      if (actual.length) html += poly(actual, "#0EA5E9", false);
+      actual.forEach(function (pt) {
+        html += '<circle cx="' + x(pt[0]) + '" cy="' + y(pt[1]) + '" r="3.5" fill="#0284C7"/>';
+      });
+      svg.innerHTML = html;
+    }
+    function drawWaterChart(ch) {
+      var svg = $("chart-water");
+      if (!svg) return;
+      var rows = (ch.h || []).slice(-14);
+      var W = 360, H = 200, p = 32;
+      var norm = ch.wn || 2000;
+      var max = Math.max(norm * 1.2, 1);
+      rows.forEach(function (r) { if (r[1] > max) max = r[1] * 1.1; });
+      var html = '<rect width="360" height="200" fill="#fff"/>';
+      html += '<text x="32" y="16" fill="#0284C7" font-size="11" font-weight="700">' + t("chart_water") + "</text>";
+      var ny = H - p - (norm / max) * (H - 2 * p);
+      html += '<line x1="' + p + '" y1="' + ny + '" x2="' + (W-p) + '" y2="' + ny + '" stroke="#14B8A6" stroke-dasharray="3 3"/>';
+      var n = Math.max(rows.length, 7);
+      var bw = (W - 2 * p) / n * 0.7;
+      for (var i = 0; i < n; i++) {
+        var row = rows[i];
+        var ml = row ? row[1] : 0;
+        var bh = (ml / max) * (H - 2 * p);
+        var x = p + i * ((W - 2 * p) / n) + 4;
+        var color = ml >= norm ? "#14B8A6" : "#EAB308";
+        html += '<rect x="' + x + '" y="' + (H - p - bh) + '" width="' + bw + '" height="' + Math.max(bh, 0) + '" fill="' + color + '" rx="3"/>';
+      }
+      svg.innerHTML = html;
+    }
+    function maybePlateau(ch) {
+      var box = $("plateau-box");
+      if (!box) return;
+      if (ch.gt === "maintain" || !(ch.w && ch.w.length >= 2)) { box.classList.add("hidden"); return; }
+      var last = ch.w[ch.w.length - 1];
+      var cutoff = new Date(last[0]); cutoff.setDate(cutoff.getDate() - 7);
+      var older = ch.w.filter(function (row) { return new Date(row[0]) <= cutoff; });
+      if (!older.length) { box.classList.add("hidden"); return; }
+      var stalled = ch.gt === "gain" ? last[1] <= older[older.length-1][1] : last[1] >= older[older.length-1][1];
+      if (!stalled || params.get("demo") !== "plateau") {
+        if (!(stalled && params.get("shot") === "plateau")) { box.classList.add("hidden"); return; }
+      }
+      var norm = fmt1((ch.wn || 2000) / 1000);
+      var tip = t(ch.gt === "gain" ? "tip_kcal_gain" : "tip_kcal_lose");
+      box.classList.remove("hidden");
+      box.innerHTML = "<p>" + t("plat_intro") + "</p><p>" + t("plat_thanks") + "</p><ul><li>" +
+        t("tip_water").replace("{norm}", norm) + "</li><li>" + tip + "</li></ul>";
+    }
+    function showTab(name) {
+      var est = name !== "challenge";
+      $("result-ok").classList.toggle("hidden", !est || (window.__lastResult && window.__lastResult.blocked));
+      $("share-card").classList.toggle("hidden", !est || (window.__lastResult && window.__lastResult.blocked));
+      $("consent-card").classList.toggle("hidden", !est || (window.__lastResult && window.__lastResult.blocked));
+      $("why-wrap").classList.toggle("hidden", !est);
+      $("cta-wrap").classList.toggle("hidden", !est);
+      $("challenge-panel").classList.toggle("hidden", est);
+      $("tab-estimate").setAttribute("aria-selected", est ? "true" : "false");
+      $("tab-challenge").setAttribute("aria-selected", est ? "false" : "true");
+      if (!est) renderChallenge();
+    }
+    function demoChallenge(kind) {
+      var start = new Date(); start.setDate(start.getDate() - 10);
+      function iso(off) { var d = new Date(start); d.setDate(d.getDate()+off); return d.toISOString().slice(0,10); }
+      if (kind === "gain") {
+        challenge = { s: iso(0), n: 44, sw: 80, g: 90, gt: "gain", pd: 10/44, wn: 2400,
+          w: [[iso(0),80],[iso(3),80.2],[iso(7),80.3],[iso(10),81]],
+          h: [[iso(7),1800],[iso(8),2500],[iso(9),2000],[iso(10),2600]] };
+      } else if (kind === "plateau-gain") {
+        challenge = { s: iso(0), n: 44, sw: 80, g: 90, gt: "gain", pd: 10/44, wn: 2400,
+          w: [[iso(0),80],[iso(3),80],[iso(7),80],[iso(10),80]],
+          h: [[iso(7),1600],[iso(8),1700],[iso(9),1500],[iso(10),1800]] };
+      } else {
+        challenge = { s: iso(0), n: 21, sw: 80, g: 70, gt: "lose", pd: 10/21, wn: 2400,
+          w: [[iso(0),80],[iso(3),79.4],[iso(7),78.9],[iso(10),78.4]],
+          h: [[iso(7),2000],[iso(8),2500],[iso(9),1800],[iso(10),2400]] };
+      }
+      persistChallenge();
+    }
+
+
     function steps() {
-      return state.sex === "male" ? STEPS_M : STEPS_F;
+      var list = ["units","sex","age","height","weight","intention"];
+      if (state.intention === "lose" || state.intention === "gain") list.push("goal");
+      list.push("activity");
+      if (state.intention === "lose") list.push("pace");
+      if (state.sex === "female") list.push("preg");
+      list.push("result");
+      return list;
     }
     function $(id) { return document.getElementById(id); }
-    function fmtInt(n) { return Math.round(n).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ","); }
+    function fmtInt(n) { try { return Number(n).toLocaleString(localeTag(), { maximumFractionDigits: 0 }); } catch (e) { return Math.round(n).toString(); } }
     function fmt1(n) { return Number(n).toFixed(1); }
     function fmt2(n) { return Number(n).toFixed(2); }
 
@@ -913,11 +1459,13 @@ var PlannerCalc = (function () {
 
     function applyCase(name) {
       var cases = {
-        A: { sex:"female", age:35, heightCm:168, weightKg:80, goalKg:70, activityFactor:1.375, paceKg:1.0, pregnant:false, massUnit:"kg", lengthUnit:"cm" },
-        B: { sex:"male", age:42, heightCm:182, weightKg:105, goalKg:90, activityFactor:1.55, paceKg:0.5, pregnant:false, massUnit:"kg", lengthUnit:"cm" },
-        C: { sex:"female", age:60, heightCm:155, weightKg:58, goalKg:54, activityFactor:1.2, paceKg:1.0, pregnant:false, massUnit:"kg", lengthUnit:"cm" },
-        age17: { sex:"female", age:17, heightCm:168, weightKg:80, goalKg:70, activityFactor:1.375, paceKg:1.0, pregnant:false, massUnit:"kg", lengthUnit:"cm" },
-        pregnant: { sex:"female", age:35, heightCm:168, weightKg:80, goalKg:70, activityFactor:1.375, paceKg:1.0, pregnant:true, massUnit:"kg", lengthUnit:"cm" }
+        A: { sex:"female", age:35, heightCm:168, weightKg:80, goalKg:70, intention:"lose", activityFactor:1.375, paceKg:1.0, pregnant:false, massUnit:"kg", lengthUnit:"cm" },
+        B: { sex:"male", age:42, heightCm:182, weightKg:105, goalKg:90, intention:"lose", activityFactor:1.55, paceKg:0.5, pregnant:false, massUnit:"kg", lengthUnit:"cm" },
+        C: { sex:"female", age:60, heightCm:155, weightKg:58, goalKg:54, intention:"lose", activityFactor:1.2, paceKg:1.0, pregnant:false, massUnit:"kg", lengthUnit:"cm" },
+        age17: { sex:"female", age:17, heightCm:168, weightKg:80, goalKg:70, intention:"lose", activityFactor:1.375, paceKg:1.0, pregnant:false, massUnit:"kg", lengthUnit:"cm" },
+        pregnant: { sex:"female", age:35, heightCm:168, weightKg:80, goalKg:70, intention:"lose", activityFactor:1.375, paceKg:1.0, pregnant:true, massUnit:"kg", lengthUnit:"cm" },
+        maintain: { sex:"female", age:35, heightCm:168, weightKg:80, goalKg:80, intention:"maintain", activityFactor:1.375, paceKg:0, pregnant:false, massUnit:"kg", lengthUnit:"cm" },
+        gain: { sex:"female", age:35, heightCm:168, weightKg:80, goalKg:90, intention:"gain", activityFactor:1.375, paceKg:0, pregnant:false, massUnit:"kg", lengthUnit:"cm" }
       };
       var c = cases[name];
       if (!c) return;
@@ -1052,6 +1600,7 @@ var PlannerCalc = (function () {
       var btn = document.querySelector('.step.active [data-next]');
       if (!btn) return;
       if (step === "sex") btn.disabled = !state.sex;
+      else if (step === "intention") btn.disabled = !state.intention;
       else if (step === "activity") btn.disabled = state.activityFactor == null;
       else if (step === "pace") btn.disabled = state.paceKg == null;
       else if (step === "preg") btn.disabled = state.pregnant == null;
@@ -1090,6 +1639,9 @@ var PlannerCalc = (function () {
         var val = b.getAttribute("data-preg") === "yes";
         b.classList.toggle("selected", state.pregnant === val);
       });
+      document.querySelectorAll("[data-intention]").forEach(function (b) {
+        b.classList.toggle("selected", b.getAttribute("data-intention") === state.intention);
+      });
       enableNext();
       window.scrollTo(0, 0);
     }
@@ -1099,7 +1651,7 @@ var PlannerCalc = (function () {
       var i = list.indexOf(step);
       if (i < 0 || i >= list.length - 1) return;
       // skip preg already handled by steps()
-      if (list[i] === "pace" && state.sex === "male") state.pregnant = false;
+      if ((list[i] === "pace" || (list[i] === "activity" && state.intention !== "lose")) && state.sex === "male") state.pregnant = false;
       showStep(list[i + 1]);
     }
     function back() {
@@ -1152,7 +1704,8 @@ var PlannerCalc = (function () {
     }
 
     function renderResult() {
-      if (state.activityFactor == null || state.paceKg == null || !state.sex) return;
+      if (state.activityFactor == null || !state.sex) return;
+      if ((state.intention || "lose") === "lose" && state.paceKg == null) return;
       var r = PlannerCalc.calculate({
         sex: state.sex,
         age: state.age,
@@ -1160,8 +1713,9 @@ var PlannerCalc = (function () {
         weightKg: state.weightKg,
         goalKg: state.goalKg,
         activityFactor: state.activityFactor,
-        paceKg: state.paceKg,
-        pregnant: !!state.pregnant
+        paceKg: state.paceKg || 0,
+        pregnant: !!state.pregnant,
+        goalType: state.intention || "lose"
       });
       window.__lastResult = r;
       var blocked = r.blocked;
@@ -1173,6 +1727,9 @@ var PlannerCalc = (function () {
       $("btn-payhip").classList.toggle("hidden", hidePayhip);
       var soon = $("plan-soon");
       if (soon) soon.classList.toggle("hidden", payhipReady || (blocked && r.blockReasons.indexOf("age") >= 0));
+      var share = $("share-card"); if (share) share.classList.toggle("hidden", blocked);
+      var consent = $("consent-card"); if (consent) consent.classList.toggle("hidden", blocked);
+      var tabs = $("result-tabs"); if (tabs) tabs.classList.toggle("hidden", blocked);
       if (blocked) {
         $("block-msg").textContent = r.message;
         $("block-extra").textContent = r.blockReasons.indexOf("age") >= 0
@@ -1180,15 +1737,23 @@ var PlannerCalc = (function () {
           : "You can still look at the full planner for meal ideas and habits, if that would be useful. Please talk to your doctor first.";
         return;
       }
+      var gt = r.goalType || "lose";
       var paceTxt = fmt2(r.effectivePaceDisp) + " kg/week";
-      if (state.massUnit === "lb") {
+      if (state.massUnit === "lb" && r.effectivePace) {
         paceTxt = fmt2(PlannerCalc.kgToLb(r.effectivePace, 2)) + " lb/week";
       }
-      var weeksTxt = r.weeksDisp == null
-        ? "No time frame (goal isn’t below your current weight)"
-        : "About " + fmt1(r.weeksDisp) + " weeks";
+      if (gt === "maintain") paceTxt = t("pace_maintain");
+      if (gt === "gain") paceTxt = t("pace_gain");
+      var weeksTxt;
+      if (gt === "maintain") weeksTxt = t("weeks_maintain");
+      else if (r.weeksDisp == null) weeksTxt = t(gt === "gain" ? "weeks_no_above" : "weeks_no_below");
+      else weeksTxt = t("weeks_about").replace("{n}", fmt1(r.weeksDisp));
       var dateTxt = r.weeks == null ? "—" : PlannerCalc.goalDate(r.weeks);
-      $("res-hero-note").textContent = r.adjusted ? r.message : "A starting point, not a promise.";
+      var hero = $("hero").querySelector(".label");
+      if (hero) hero.textContent = t(gt === "maintain" ? "hero_maintain" : "hero_target");
+      $("res-hero-note").textContent = r.adjusted ? r.message : t(gt === "gain" ? "note_gain" : gt === "maintain" ? "note_maintain" : "note_start");
+      var whyCal = document.querySelector("#why-wrap .why-card p");
+      if (whyCal) whyCal.textContent = t(gt === "gain" ? "why_cal_gain" : gt === "maintain" ? "why_cal_maintain" : "why_cal_lose");
       $("res-adj").classList.toggle("hidden", !r.adjusted);
       $("res-adj").textContent = r.adjusted ? ("Note: " + r.message) : "";
       $("res-pace").textContent = paceTxt;
@@ -1207,6 +1772,7 @@ var PlannerCalc = (function () {
       if (!shotMode) {
         setTimeout(function () { renderGlasses(glasses); }, 250);
       }
+      updateShareUi();
     }
 
     function runSelfTest() {
@@ -1320,7 +1886,7 @@ var PlannerCalc = (function () {
     document.querySelectorAll("[data-next]").forEach(function (b) { b.addEventListener("click", next); });
     document.querySelectorAll("[data-back]").forEach(function (b) { b.addEventListener("click", back); });
     $("btn-restart").addEventListener("click", function () {
-      state.sex = null; state.activityFactor = null; state.paceKg = null; state.pregnant = null;
+      state.sex = null; state.activityFactor = null; state.paceKg = null; state.pregnant = null; state.intention = null;
       showStep("units");
     });
     $("btn-payhip").addEventListener("click", function () { openExternal(PAYHIP_URL, "link"); });
@@ -1331,8 +1897,83 @@ var PlannerCalc = (function () {
       runSelfTest();
     }
     var startStep = params.get("step") || "units";
-    if (STEPS_F.indexOf(startStep) < 0) startStep = "units";
+    var allSteps = ["units","sex","age","height","weight","intention","goal","activity","pace","preg","result"];
+    if (allSteps.indexOf(startStep) < 0) startStep = "units";
     showStep(startStep);
+
+    document.querySelectorAll("[data-intention]").forEach(function (b) {
+      b.addEventListener("click", function () {
+        state.intention = b.getAttribute("data-intention");
+        if (state.intention === "maintain") { state.goalKg = state.weightKg; state.paceKg = 0; }
+        if (state.intention === "gain") state.paceKg = 0;
+        document.querySelectorAll("[data-intention]").forEach(function (x) {
+          x.classList.toggle("selected", x.getAttribute("data-intention") === state.intention);
+        });
+        enableNext();
+      });
+    });
+    if ($("tab-estimate")) $("tab-estimate").addEventListener("click", function () { showTab("estimate"); });
+    if ($("tab-challenge")) $("tab-challenge").addEventListener("click", function () {
+      if (!challenge) challenge = seedChallengeFromResult();
+      showTab("challenge");
+    });
+    ["opt-water","opt-protein","opt-calories","opt-weight"].forEach(function (id) {
+      var el = $(id);
+      if (!el) return;
+      el.addEventListener("change", function () {
+        shareOpts.water = $("opt-water").checked;
+        shareOpts.protein = $("opt-protein").checked;
+        shareOpts.calories = $("opt-calories").checked;
+        shareOpts.weight = $("opt-weight").checked;
+        drawStoryCard();
+      });
+    });
+    if ($("btn-share-tg")) $("btn-share-tg").addEventListener("click", shareTelegram);
+    if ($("btn-share-x")) $("btn-share-x").addEventListener("click", shareX);
+    if ($("btn-share-story")) $("btn-share-story").addEventListener("click", saveStory);
+    if ($("opt-save-progress") && $("btn-save-progress")) {
+      $("opt-save-progress").addEventListener("change", function () {
+        $("btn-save-progress").disabled = !$("opt-save-progress").checked;
+      });
+      $("btn-save-progress").addEventListener("click", function () {
+        if (!$("opt-save-progress").checked) return;
+        challenge = seedChallengeFromResult();
+        persistChallenge();
+        showTab("challenge");
+      });
+    }
+    if ($("btn-log-weight")) $("btn-log-weight").addEventListener("click", function () {
+      var n = parseFloat($("log-weight-input").value);
+      if (!n || !challenge) return;
+      var kg = state.massUnit === "lb" ? PlannerCalc.lbToKg(n) : n;
+      challenge.w = (challenge.w || []).filter(function (r) { return r[0] !== todayISO(); });
+      challenge.w.push([todayISO(), kg]);
+      persistChallenge(); renderChallenge();
+    });
+    if ($("btn-log-water")) $("btn-log-water").addEventListener("click", function () {
+      var n = parseFloat($("log-water-input").value);
+      if (!n || !challenge) return;
+      var ml = n <= 20 ? n * 1000 : n;
+      challenge.h = (challenge.h || []).filter(function (r) { return r[0] !== todayISO(); });
+      challenge.h.push([todayISO(), ml]);
+      persistChallenge(); renderChallenge();
+    });
+    applyI18n();
+    var demo = params.get("demo");
+    if (demo === "challenge-gain" || demo === "gain") demoChallenge("gain");
+    else if (demo === "plateau" || demo === "plateau-gain") demoChallenge("plateau-gain");
+    else if (demo === "challenge" || demo === "challenge-lose") demoChallenge("lose");
+    if (params.get("shot") === "share") document.body.classList.add("share-view");
+    if (params.get("shot") === "consent") document.body.classList.add("consent-view");
+    if (params.get("shot") === "card") document.body.classList.add("card-export");
+    loadChallenge(function () {
+      if (params.get("tab") === "challenge" || (demo && demo.indexOf("challenge") === 0) || demo === "plateau" || params.get("shot") === "plateau") {
+        if (!challenge) demoChallenge(demo && demo.indexOf("gain") >= 0 ? "gain" : "lose");
+        setTimeout(function () { showTab("challenge"); }, 50);
+      }
+    });
+
+
     window.PlannerApp = { state: state, showStep: showStep, applyCase: applyCase, runSelfTest: runSelfTest };
   })();
   </script>
