@@ -391,6 +391,7 @@ input[type="range"].water-slider::-moz-range-thumb {
   font-size: 12px;
   font-weight: 600;
   margin-bottom: 10px;
+  white-space: pre-wrap;
 }
 .block-card {
   border-radius: 22px;
@@ -446,7 +447,7 @@ body.result-view .why-card h3 { font-size: 12px; }
 body.result-view .why-card p { font-size: 11px; }
 body.result-view .foot-note { margin-top: 8px; }
 body.result-view .nav { padding-top: 8px; }
-body.result-view #res-adj { display: none !important; }
+body.result-view #res-adj { display: block; white-space: pre-wrap; margin: 0 0 8px; font-size: 12px; }
 body.result-view .cta-wrap { margin: 8px 0 0; }
 
 /* Share + challenge */
@@ -1058,6 +1059,9 @@ var PlannerCalc = (function () {
         weeks_no_above: "No time frame (goal isn’t above your current weight)",
         weeks_about: "About {n} weeks",
         note_start: "A starting point, not a promise.",
+        pace_adjusted: "You picked {requested} kg/week. A safe pace for your body is about {adjusted} kg/week, so we planned for that.",
+        pace_adjusted_us: "You picked {requested} lb/week. A safe pace for your body is about {adjusted} lb/week, so we planned for that.",
+        pace_adjusted_reason: "Bigger cuts would push calories too low.",
         note_maintain: "This estimate is for staying around your current weight. It is a starting point only.",
         note_gain: "This estimate includes a modest surplus of about 250 kcal a day. It is a starting point only.",
         why_cal_lose: "The estimate starts from a standard resting-energy formula, then subtracts a modest amount so you eat a little less than you use. That gap is a starting point only. Results vary from person to person.",
@@ -1751,11 +1755,30 @@ var PlannerCalc = (function () {
       var dateTxt = r.weeks == null ? "—" : PlannerCalc.goalDate(r.weeks);
       var hero = $("hero").querySelector(".label");
       if (hero) hero.textContent = t(gt === "maintain" ? "hero_maintain" : "hero_target");
-      $("res-hero-note").textContent = r.adjusted ? r.message : t(gt === "gain" ? "note_gain" : gt === "maintain" ? "note_maintain" : "note_start");
+      function fmtPace(n) {
+        var s = Number(n).toFixed(2).replace(/0+$/, "").replace(/\.$/, "");
+        if (s.indexOf(".") < 0) s += ".0";
+        return s;
+      }
+      if (r.adjusted) {
+        var req = r.requestedPace, adj = r.effectivePaceDisp;
+        var key = "pace_adjusted";
+        if (state.massUnit === "lb") {
+          req = PlannerCalc.kgToLb(r.requestedPace, 2);
+          adj = PlannerCalc.kgToLb(r.effectivePace, 2);
+          key = "pace_adjusted_us";
+        }
+        var paceMsg = t(key).replace("{requested}", fmtPace(req)).replace("{adjusted}", fmtPace(adj));
+        $("res-hero-note").textContent = paceMsg;
+        $("res-adj").classList.remove("hidden");
+        $("res-adj").textContent = paceMsg + "\n" + t("pace_adjusted_reason");
+      } else {
+        $("res-hero-note").textContent = t(gt === "gain" ? "note_gain" : gt === "maintain" ? "note_maintain" : "note_start");
+        $("res-adj").classList.add("hidden");
+        $("res-adj").textContent = "";
+      }
       var whyCal = document.querySelector("#why-wrap .why-card p");
       if (whyCal) whyCal.textContent = t(gt === "gain" ? "why_cal_gain" : gt === "maintain" ? "why_cal_maintain" : "why_cal_lose");
-      $("res-adj").classList.toggle("hidden", !r.adjusted);
-      $("res-adj").textContent = r.adjusted ? ("Note: " + r.message) : "";
       $("res-pace").textContent = paceTxt;
       $("res-weeks").textContent = weeksTxt;
       $("res-prot").textContent = fmtInt(r.proteinGDisp) + " g/day  ·  " + r.proteinPerMeal + " g/meal";
