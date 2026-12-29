@@ -504,12 +504,22 @@ body.consent-view #res-date-wrap { display: none !important; }
       <header class="app-head">
         <p class="kicker">Free checkup</p>
         <h1>Fresh Start Protein Planner</h1>
-        <p class="sub">Values stay on this device. We do not save them after you close this screen.</p>
+        <p class="sub">The estimate is calculated in your browser. Progress is saved only if you choose to save it.</p>
         <div class="progress-row" id="progress-row">
           <div class="progress-track" aria-hidden="true"><div class="progress-fill" id="progress-fill"></div></div>
           <div class="progress-label" id="progress-label">Step 1 of 9</div>
         </div>
       </header>
+
+      <section class="step" id="step-consent" data-step="consent">
+        <div class="consent-card" id="health-consent-card">
+          <h3>Before we start</h3>
+          <p class="hint" style="margin:0 0 8px">This checkup asks for your sex, age, height, weight and goal. These answers can be health data. The estimate is calculated in your browser. Nothing is saved for progress tracking unless you choose that later on the result screen.</p>
+          <p class="hint" style="margin:0 0 8px">We use your answers only to calculate your estimate, based on your consent. You can withdraw it at any time. Details: <a href="https://healthyhabitslabs.com/privacy/#fresh-start" target="_blank" rel="noopener noreferrer">Privacy Policy</a>.</p>
+          <p class="hint" id="deleted-note" hidden style="margin:0 0 8px"><strong>Your saved progress has been deleted from this device and from Telegram CloudStorage.</strong></p>
+          <button type="button" class="btn btn-next" id="btn-health-agree" style="width:100%">I agree</button>
+        </div>
+      </section>
 
       <section class="step" id="step-units" data-step="units">
         <h2>Which units?</h2>
@@ -764,6 +774,8 @@ body.consent-view #res-date-wrap { display: none !important; }
             <input type="number" id="log-water-input" inputmode="decimal" style="font:inherit;padding:8px;border-radius:10px;border:1px solid var(--line);width:100%">
             <button type="button" class="share-btn" id="btn-log-water" data-i18n="btn_log_water">Save water</button>
           </div>
+          <button type="button" class="share-btn" id="btn-delete-progress" style="margin-top:12px;width:100%">Delete my saved progress</button>
+          <p class="hint" id="delete-progress-note" hidden style="margin:8px 0 0">Your saved progress has been deleted from this device and from Telegram CloudStorage.</p>
         </div>
         <canvas id="story-canvas" width="1080" height="1920"></canvas>
         <p class="foot-note" data-i18n="disclaimer">For general information, not medical advice. This does not replace a doctor or registered dietitian. Results vary from person to person.</p>
@@ -1611,7 +1623,17 @@ var PlannerCalc = (function () {
       else btn.disabled = false;
     }
 
+    function savedChallengeHint() {
+      if (challenge) return true;
+      if ((location.hash || "").indexOf("#c=") === 0) return true;
+      try { if (localStorage.getItem(CS_KEY)) return true; } catch (e) {}
+      return false;
+    }
     function showStep(name) {
+      if (name !== "consent" && !healthConsent && !skipConsentGate && !(params.get("tab") === "challenge" && savedChallengeHint()) && params.get("forget") !== "1") {
+        name = "consent";
+      }
+      if (name !== "consent") { var pr0 = $("progress-row"); if (pr0) pr0.style.visibility = ""; }
       step = name;
       document.querySelectorAll(".step").forEach(function (el) {
         el.classList.toggle("active", el.getAttribute("data-step") === name);
@@ -1919,10 +1941,57 @@ var PlannerCalc = (function () {
     if (params.get("selftest") === "1") {
       runSelfTest();
     }
+    var CONSENT_KEY = "freshstart_health_consent";
+    var healthConsent = false;
+    try { healthConsent = sessionStorage.getItem(CONSENT_KEY) === "yes"; } catch (e) {}
+    var skipConsentGate = shotMode || params.get("selftest") === "1" || params.has("case") || params.has("demo");
+    function deleteSavedProgress(cb) {
+      challenge = null;
+      try { localStorage.removeItem(CS_KEY); } catch (e) {}
+      try { sessionStorage.removeItem(CONSENT_KEY); } catch (e) {}
+      healthConsent = false;
+      var done = false;
+      function finish() { if (!done) { done = true; if (cb) cb(); } }
+      try {
+        var tg = window.Telegram && window.Telegram.WebApp && window.Telegram.WebApp.CloudStorage;
+        if (tg && tg.removeItem) { tg.removeItem(CS_KEY, function () { finish(); }); setTimeout(finish, 3000); return; }
+      } catch (e) {}
+      finish();
+    }
+    function showConsentGate(deleted) {
+      showStep("consent");
+      var pr = $("progress-row"); if (pr) pr.style.visibility = "hidden";
+      var dn = $("deleted-note"); if (dn) dn.hidden = !deleted;
+    }
+    if ($("btn-health-agree")) $("btn-health-agree").addEventListener("click", function () {
+      healthConsent = true;
+      try { sessionStorage.setItem(CONSENT_KEY, "yes"); } catch (e) {}
+      var pr = $("progress-row"); if (pr) pr.style.visibility = "";
+      showStep("units");
+    });
+    if ($("btn-delete-progress")) $("btn-delete-progress").addEventListener("click", function () {
+      deleteSavedProgress(function () {
+        var n = $("delete-progress-note"); if (n) n.hidden = false;
+        $("btn-delete-progress").disabled = true;
+      });
+    });
+
     var startStep = params.get("step") || "units";
     var allSteps = ["units","sex","age","height","weight","intention","goal","activity","pace","preg","result"];
     if (allSteps.indexOf(startStep) < 0) startStep = "units";
-    showStep(startStep);
+    function hasSavedChallenge() {
+      if (challenge) return true;
+      if ((location.hash || "").indexOf("#c=") === 0) return true;
+      try { if (localStorage.getItem(CS_KEY)) return true; } catch (e) {}
+      return false;
+    }
+    if (params.get("forget") === "1") {
+      deleteSavedProgress(function () { showConsentGate(true); });
+    } else if (!healthConsent && !skipConsentGate && !(params.get("tab") === "challenge" && hasSavedChallenge())) {
+      showConsentGate(false);
+    } else {
+      showStep(startStep);
+    }
 
     document.querySelectorAll("[data-intention]").forEach(function (b) {
       b.addEventListener("click", function () {
