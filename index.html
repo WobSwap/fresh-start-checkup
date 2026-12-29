@@ -514,7 +514,7 @@ body.consent-view #res-date-wrap { display: none !important; }
       <section class="step" id="step-consent" data-step="consent">
         <div class="consent-card" id="health-consent-card">
           <h3>Before we start</h3>
-          <p class="hint" style="margin:0 0 8px">This checkup asks for your sex, age, height, weight and goal. These answers can be health data. The estimate is calculated in your browser. Nothing is saved for progress tracking unless you choose that later on the result screen.</p>
+          <p class="hint" style="margin:0 0 8px">This checkup asks for your sex, age, height, weight and goal. These answers can be health data. The estimate is calculated in your browser. Nothing is saved for progress tracking unless you choose that later on the result screen. Saved progress is deleted when you open this app again 12 months or more after your last activity.</p>
           <p class="hint" style="margin:0 0 8px">We use your answers only to calculate your estimate, based on your consent. You can withdraw it at any time. Details: <a href="https://healthyhabitslabs.com/privacy/#fresh-start" target="_blank" rel="noopener noreferrer">Privacy Policy</a>.</p>
           <p class="hint" id="deleted-note" hidden style="margin:0 0 8px"><strong>Your saved progress has been deleted from this device and from Telegram CloudStorage.</strong></p>
           <button type="button" class="btn btn-next" id="btn-health-agree" style="width:100%">I agree</button>
@@ -1274,8 +1274,28 @@ var PlannerCalc = (function () {
         w: [[todayISO(), state.weightKg]], h: []
       };
     }
+    var RETENTION_MS = 365 * 24 * 60 * 60 * 1000;
+    var challengeExpired = false;
+    function challengeLastActive(ch) {
+      if (!ch || typeof ch !== "object") return 0;
+      if (typeof ch.la === "number" && isFinite(ch.la)) return ch.la;
+      var dates = [ch.s];
+      (ch.w || []).forEach(function (r) { if (r) dates.push(r[0]); });
+      (ch.h || []).forEach(function (r) { if (r) dates.push(r[0]); });
+      var latest = 0;
+      dates.forEach(function (d) {
+        var t = d ? Date.parse(d) : NaN;
+        if (isFinite(t) && t > latest) latest = t;
+      });
+      return latest;
+    }
+    function isChallengeExpired(ch) {
+      var last = challengeLastActive(ch);
+      return !!last && Date.now() - last >= RETENTION_MS;
+    }
     function persistChallenge() {
       if (!challenge) return;
+      challenge.la = Date.now();
       try {
         var tg = window.Telegram && window.Telegram.WebApp && window.Telegram.WebApp.CloudStorage;
         if (tg && tg.setItem) tg.setItem(CS_KEY, JSON.stringify(challenge), function () {});
@@ -1295,22 +1315,42 @@ var PlannerCalc = (function () {
         return null;
       }
       var hashed = fromHash();
-      if (hashed) { challenge = hashed; persistChallenge(); cb(); return; }
+      var tg = window.Telegram && window.Telegram.WebApp && window.Telegram.WebApp.CloudStorage;
+      function parse(val) {
+        try { return val ? JSON.parse(val) : null; } catch (e) { return null; }
+      }
+      function removeLocal() {
+        try { localStorage.removeItem(CS_KEY); } catch (e) {}
+      }
+      function removeCloud() {
+        try { if (tg && tg.removeItem) tg.removeItem(CS_KEY, function () {}); } catch (e) {}
+      }
+      function finish(cloudValue) {
+        var local = null;
+        try { local = parse(localStorage.getItem(CS_KEY)); } catch (e) {}
+        var cloud = parse(cloudValue);
+        if (local && isChallengeExpired(local)) {
+          removeLocal(); local = null; challengeExpired = true;
+        }
+        if (cloud && isChallengeExpired(cloud)) {
+          removeCloud(); cloud = null; challengeExpired = true;
+        }
+        if (hashed && isChallengeExpired(hashed)) {
+          hashed = null; challengeExpired = true;
+        }
+        challenge = hashed || cloud || local || null;
+        if (challenge) persistChallenge();
+        cb();
+      }
       try {
-        var tg = window.Telegram && window.Telegram.WebApp && window.Telegram.WebApp.CloudStorage;
         if (tg && tg.getItem) {
           tg.getItem(CS_KEY, function (err, val) {
-            if (!err && val) { try { challenge = JSON.parse(val); } catch (e) {} }
-            if (!challenge) {
-              try { challenge = JSON.parse(localStorage.getItem(CS_KEY) || "null"); } catch (e2) {}
-            }
-            cb();
+            finish(!err && val ? val : null);
           });
           return;
         }
       } catch (e) {}
-      try { challenge = JSON.parse(localStorage.getItem(CS_KEY) || "null"); } catch (e) {}
-      cb();
+      finish(null);
     }
     function plannedOnDay(ch, day) {
       var daily = ch.pd || 0;
@@ -2059,6 +2099,11 @@ var PlannerCalc = (function () {
     if (params.get("shot") === "consent") document.body.classList.add("consent-view");
     if (params.get("shot") === "card") document.body.classList.add("card-export");
     loadChallenge(function () {
+      if (challengeExpired && !challenge && !demo) {
+        if (!healthConsent && !skipConsentGate) showConsentGate(false);
+        else showStep("units");
+        return;
+      }
       if (params.get("tab") === "challenge" || (demo && demo.indexOf("challenge") === 0) || demo === "plateau" || params.get("shot") === "plateau") {
         if (!challenge) demoChallenge(demo && demo.indexOf("gain") >= 0 ? "gain" : "lose");
         setTimeout(function () { showTab("challenge"); }, 50);
